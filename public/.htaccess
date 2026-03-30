@@ -1,0 +1,56 @@
+Options -Indexes -ExecCGI
+ServerSignature Off
+
+# ── Security Headers ────────────────────────────────────
+<IfModule mod_headers.c>
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-XSS-Protection "1; mode=block"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
+    Header always set Content-Security-Policy "default-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com"
+</IfModule>
+
+# ── Block direct access to includes/ ───────────────────
+<FilesMatch "\.(php)$">
+    <If "%{REQUEST_URI} =~ m|^/includes/|">
+        Require all denied
+    </If>
+</FilesMatch>
+
+<Directory "includes">
+    Require all denied
+</Directory>
+
+# ── Routing ─────────────────────────────────────────────
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    # Force HTTPS (uncomment in production)
+    # RewriteCond %{HTTPS} off
+    # RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+    # Maintenance mode - redirect everyone except admin
+    # RewriteCond %{REQUEST_URI} !^/admin
+    # RewriteRule ^ /maintenance.php [L]
+
+    # Route root to dashboard or login
+    RewriteRule ^$ /dashboard.php [L]
+</IfModule>
+
+# ── PHP settings ─────────────────────────────────────────
+<IfModule mod_php.c>
+    php_flag display_errors Off
+    php_flag log_errors On
+    php_value error_log /var/log/walletapp/php_errors.log
+    php_value session.cookie_httponly 1
+    php_value session.cookie_samesite Strict
+    php_value session.use_strict_mode 1
+    php_value session.gc_maxlifetime 3600
+</IfModule>
+
+# ── Block sensitive files ────────────────────────────────
+<FilesMatch "(\.env|\.git|composer\.json|composer\.lock|package\.json|README\.md)$">
+    Require all denied
+</FilesMatch>
